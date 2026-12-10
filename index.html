@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f3eb">
+  <title>Thriftly</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #29251f;
+      --muted: #777166;
+      --paper: #f7f3eb;
+      --surface: #fffdf9;
+      --line: #e8e1d5;
+      --accent: #bd5f3d;
+      --accent-dark: #98472d;
+      --sage: #73816b;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; }
+    button, input, select { font: inherit; }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 22px 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 39px;
+      height: 39px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fffaf3;
+      font-family: var(--serif);
+      font-size: 23px;
+      font-style: italic;
+    }
+
+    .brand-name {
+      font-family: var(--serif);
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -.7px;
+    }
+
+    .header-link {
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+
+    .header-link:hover { color: var(--accent-dark); }
+
+    main {
+      width: min(100% - 40px, 1160px);
+      margin: 0 auto;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      min-height: 340px;
+      align-items: center;
+      overflow: hidden;
+      margin: 8px 0 32px;
+      padding: clamp(32px, 7vw, 78px);
+      border-radius: 5px;
+      background: #e9e1d2;
+      isolation: isolate;
+    }
+
+    .hero::after {
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 0 auto;
+      width: min(56%, 600px);
+      background: linear-gradient(90deg, #e9e1d2 0%, rgba(233, 225, 210, .2) 32%, transparent 100%),
+        url("https://picsum.photos/seed/thriftly-hero/1200/700") center 38% / cover;
+      content: "";
+      opacity: .8;
+    }
+
+    .hero-copy { max-width: 530px; }
+
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--accent-dark);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    h1, h2, p { margin-top: 0; }
+
+    h1 {
+      max-width: 500px;
+      margin-bottom: 15px;
+      font-family: var(--serif);
+      font-size: clamp(42px, 6vw, 68px);
+      font-weight: 500;
+      letter-spacing: -2px;
+      line-height: .99;
+    }
+
+    .hero-copy > p:last-child {
+      max-width: 390px;
+      margin-bottom: 0;
+      color: #5f5a50;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .collection-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0 0 19px;
+    }
+
+    .collection-heading h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 31px;
+      font-weight: 500;
+      letter-spacing: -.5px;
+    }
+
+    .collection-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 190px;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .field-control {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      outline: none;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0 15px;
+    }
+
+    .field-control:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(189, 95, 61, .12);
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px 18px;
+      padding-bottom: 72px;
+    }
+
+    .product-card {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(53, 43, 30, .08);
+    }
+
+    .product-image-wrap {
+      position: relative;
+      aspect-ratio: 4 / 4.7;
+      overflow: hidden;
+      background: #e7e0d5;
+    }
+
+    .product-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .product-card.is-sold .product-image { filter: grayscale(.7); }
+
+    .status-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 7px 10px;
+      border-radius: 2px;
+      background: #eef0e8;
+      color: #4f6148;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .9px;
+      text-transform: uppercase;
+    }
+
+    .status-badge.sold {
+      background: #514d46;
+      color: white;
+    }
+
+    .product-card.is-sold .product-details { opacity: .72; }
+
+    .product-details { padding: 16px 15px 15px; }
+
+    .product-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+    }
+
+    .product-name {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 500;
+      line-height: 1.18;
+    }
+
+    .product-price {
+      flex: 0 0 auto;
+      color: var(--accent-dark);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .product-description {
+      min-height: 42px;
+      margin: 10px 0 15px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .order-link {
+      display: flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--accent);
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background .2s ease, color .2s ease;
+    }
+
+    .order-link:hover {
+      background: var(--accent);
+      color: white;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 60px 20px;
+      border: 1px dashed #d6cdbf;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .site-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      border-top: 1px solid var(--line);
+      padding: 22px max(20px, calc((100% - 1160px) / 2));
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .site-footer p { margin: 0; }
+
+    @media (max-width: 900px) {
+      .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .hero { min-height: 310px; }
+    }
+
+    @media (max-width: 640px) {
+      .site-header { padding: 16px 20px; }
+      main { width: min(100% - 32px, 1160px); }
+      .header-link { font-size: 12px; }
+      .hero {
+        min-height: 365px;
+        margin-top: 4px;
+        padding: 31px 25px;
+        align-items: start;
+      }
+      .hero::after {
+        inset: auto 0 0;
+        width: 100%;
+        height: 58%;
+        background: linear-gradient(180deg, #e9e1d2 0%, rgba(233, 225, 210, .25) 35%, transparent 100%),
+          url("https://picsum.photos/seed/thriftly-hero/900/600") center 44% / cover;
+        opacity: .58;
+      }
+      h1 { font-size: 48px; }
+      .hero-copy > p:last-child { max-width: 310px; font-size: 14px; }
+      .collection-heading { align-items: start; flex-direction: column; gap: 5px; }
+      .collection-heading h2 { font-size: 28px; }
+      .filters { grid-template-columns: 1fr; gap: 9px; }
+      .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 10px; }
+      .product-details { padding: 12px 10px 11px; }
+      .product-meta { align-items: start; flex-direction: column; gap: 4px; font-size: 10px; }
+      .product-name { font-size: 18px; }
+      .product-price { font-size: 14px; }
+      .product-description { min-height: 58px; margin: 8px 0 11px; font-size: 12px; }
+      .order-link { min-height: 39px; font-size: 11px; }
+      .status-badge { top: 8px; left: 8px; padding: 6px 8px; font-size: 9px; }
+      .site-footer { flex-direction: column; padding: 19px 16px; }
+    }
+
+    @media (max-width: 360px) {
+      .brand-name { font-size: 22px; }
+      .header-link { font-size: 11px; }
+      .product-name { font-size: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Thriftly home">
+      <span class="brand-mark" aria-hidden="true">t</span>
+      <span class="brand-name">Thriftly</span>
+    </a>
+    <a class="header-link" href="admin.html">Owner dashboard <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Good finds, good feeling</p>
+        <h1 id="hero-title">Pre-loved.<br>Re-loved.</h1>
+        <p>One-of-a-kind pieces, ready for their next chapter. Find something that feels like you.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="collection-title">
+      <div class="collection-heading">
+        <h2 id="collection-title">The collection</h2>
+        <p class="collection-note">Thoughtful finds, picked just for you.</p>
+      </div>
+
+      <div class="filters">
+        <label>
+          <span class="visually-hidden">Search items</span>
+          <input class="field-control" id="search-input" type="search" placeholder="Search pieces..." autocomplete="off">
+        </label>
+        <label>
+          <span class="visually-hidden">Filter by category</span>
+          <select class="field-control" id="category-filter">
+            <option value="All">All categories</option>
+            <option value="Tops">Tops</option>
+            <option value="Dresses">Dresses</option>
+            <option value="Trousers">Trousers</option>
+            <option value="Shoes">Shoes</option>
+            <option value="Bags">Bags</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="product-grid" id="product-grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Wear it well. Pass it on.</p>
+    <p>© <span id="current-year"></span> Thriftly · A little more lovely, a little less waste.</p>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "thriftly_products";
+      const productsGrid = document.getElementById("product-grid");
+      const searchInput = document.getElementById("search-input");
+      const categoryFilter = document.getElementById("category-filter");
+      const currency = new Intl.NumberFormat("en-NG", {
+        maximumFractionDigits: 2
+      });
+
+      const starterProducts = [
+        {
+          id: "sample-1",
+          name: "Sunday Linen Shirt",
+          price: 8500,
+          category: "Tops",
+          description: "An easy, airy layer in a lovely natural linen blend.",
+          image: "https://picsum.photos/seed/thriftly-linen/800/1000",
+          sold: false
+        },
+        {
+          id: "sample-2",
+          name: "The Garden Midi",
+          price: 12000,
+          category: "Dresses",
+          description: "A swishy floral dress made for sunny afternoons.",
+          image: "https://picsum.photos/seed/thriftly-garden/800/1000",
+          sold: false
+        },
+        {
+          id: "sample-3",
+          name: "Everyday Wide-Leg",
+          price: 9500,
+          category: "Trousers",
+          description: "A relaxed, flattering fit you'll reach for on repeat.",
+          image: "https://picsum.photos/seed/thriftly-trousers/800/1000",
+          sold: false
+        },
+        {
+          id: "sample-4",
+          name: "Weekend Leather Tote",
+          price: 14000,
+          category: "Bags",
+          description: "Room for all the essentials, with plenty of character.",
+          image: "https://picsum.photos/seed/thriftly-tote/800/1000",
+          sold: false
+        },
+        {
+          id: "sample-5",
+          name: "Soft Steps Loafers",
+          price: 11000,
+          category: "Shoes",
+          description: "Classic leather loafers with a little life left in them.",
+          image: "https://picsum.photos/seed/thriftly-loafers/800/1000",
+          sold: true
+        },
+        {
+          id: "sample-6",
+          name: "Terracotta Knit",
+          price: 7800,
+          category: "Tops",
+          description: "A cosy, soft-touch knit in a warm autumn shade.",
+          image: "https://picsum.photos/seed/thriftly-knit/800/1000",
+          sold: false
+        }
+      ];
+
+      function getProducts() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === null || saved === "") {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(starterProducts));
+          return starterProducts.slice();
+        }
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed)) {
+          throw new Error("Saved Thriftly products must be a list.");
+        }
+        if (parsed.length === 0) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(starterProducts));
+          return starterProducts.slice();
+        }
+        return parsed;
+      }
+
+      function formatPrice(price) {
+        return "₦" + currency.format(Number(price));
+      }
+
+      function createElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      }
+
+      function makeCard(product) {
+        const card = createElement("article", "product-card" + (product.sold ? " is-sold" : ""));
+        const imageWrap = createElement("div", "product-image-wrap");
+        const image = createElement("img", "product-image");
+        image.src = product.image;
+        image.alt = product.name;
+        image.loading = "lazy";
+        image.decoding = "async";
+        imageWrap.appendChild(image);
+
+        const badge = createElement("span", "status-badge" + (product.sold ? " sold" : ""), product.sold ? "Sold" : "Available");
+        imageWrap.appendChild(badge);
+        card.appendChild(imageWrap);
+
+        const details = createElement("div", "product-details");
+        const meta = createElement("div", "product-meta");
+        meta.appendChild(createElement("span", "", product.category));
+        meta.appendChild(createElement("span", "product-price", formatPrice(product.price)));
+        details.appendChild(meta);
+        details.appendChild(createElement("h3", "product-name", product.name));
+        details.appendChild(createElement("p", "product-description", product.description));
+
+        if (!product.sold) {
+          const message = "Hi, I'm interested in " + product.name + " (" + formatPrice(product.price) + ")";
+          const orderLink = createElement("a", "order-link", "Order on WhatsApp");
+          orderLink.href = "https://wa.me/2340000000000?text=" + encodeURIComponent(message);
+          orderLink.target = "_blank";
+          orderLink.rel = "noopener noreferrer";
+          details.appendChild(orderLink);
+        }
+
+        card.appendChild(details);
+        return card;
+      }
+
+      function render() {
+        const query = searchInput.value.trim().toLocaleLowerCase();
+        const selectedCategory = categoryFilter.value;
+        const visibleProducts = products.filter(function (product) {
+          const matchesText = [product.name, product.category, product.description]
+            .some(function (value) { return String(value).toLocaleLowerCase().includes(query); });
+          const matchesCategory = selectedCategory === "All" || product.category === selectedCategory;
+          return matchesText && matchesCategory;
+        });
+
+        productsGrid.replaceChildren();
+        if (visibleProducts.length === 0) {
+          const empty = createElement("div", "empty-state", "No pieces found. Try another search or category.");
+          productsGrid.appendChild(empty);
+          return;
+        }
+        visibleProducts.forEach(function (product) {
+          productsGrid.appendChild(makeCard(product));
+        });
+      }
+
+      let products;
+      try {
+        products = getProducts();
+        render();
+      } catch (error) {
+        console.error("Unable to load Thriftly products:", error);
+        const message = createElement("p", "empty-state", "We couldn't load the collection. Please check your browser's local storage and refresh.");
+        productsGrid.appendChild(message);
+      }
+
+      searchInput.addEventListener("input", render);
+      categoryFilter.addEventListener("change", render);
+      document.getElementById("current-year").textContent = String(new Date().getFullYear());
+    }());
+  </script>
+</body>
+</html>

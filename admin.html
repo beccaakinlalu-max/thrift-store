@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f3eb">
+  <title>Owner dashboard · Thriftly</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #29251f;
+      --muted: #777166;
+      --paper: #f7f3eb;
+      --surface: #fffdf9;
+      --line: #e8e1d5;
+      --accent: #bd5f3d;
+      --accent-dark: #98472d;
+      --sage: #73816b;
+      --danger: #a53c31;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; }
+    button, input, select, textarea { font: inherit; }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 22px 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 39px;
+      height: 39px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fffaf3;
+      font-family: var(--serif);
+      font-size: 23px;
+      font-style: italic;
+    }
+
+    .brand-name {
+      font-family: var(--serif);
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -.7px;
+    }
+
+    .header-link {
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+
+    .header-link:hover { color: var(--accent-dark); }
+
+    main {
+      width: min(100% - 40px, 1160px);
+      margin: 10px auto 72px;
+    }
+
+    .page-intro {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin: 18px 0 30px;
+    }
+
+    .eyebrow {
+      margin: 0 0 9px;
+      color: var(--accent-dark);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin-bottom: 8px;
+      font-family: var(--serif);
+      font-size: clamp(36px, 5vw, 50px);
+      font-weight: 500;
+      letter-spacing: -1.5px;
+    }
+
+    .page-intro p:last-child {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 350px) minmax(0, 1fr);
+      align-items: start;
+      gap: 24px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .form-panel {
+      position: sticky;
+      top: 18px;
+      padding: 22px;
+    }
+
+    .panel-heading {
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-heading h2 {
+      margin: 0 0 4px;
+      font-family: var(--serif);
+      font-size: 24px;
+      font-weight: 500;
+    }
+
+    .panel-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .form-fields { display: grid; gap: 14px; }
+
+    .form-field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .form-field input:not([type="file"]),
+    .form-field select,
+    .form-field textarea {
+      display: block;
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      outline: none;
+      background: #fff;
+      color: var(--ink);
+      padding: 10px 11px;
+    }
+
+    .form-field textarea {
+      min-height: 88px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(189, 95, 61, .12);
+    }
+
+    .file-input {
+      width: 100%;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .file-input::file-selector-button {
+      min-height: 36px;
+      margin-right: 10px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: #f7f3eb;
+      color: var(--ink);
+      padding: 0 10px;
+      cursor: pointer;
+    }
+
+    .field-hint {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .image-preview-wrap {
+      display: none;
+      overflow: hidden;
+      height: 150px;
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      background: #eee8de;
+    }
+
+    .image-preview-wrap.visible { display: block; }
+
+    .image-preview {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .form-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 9px;
+      margin-top: 20px;
+    }
+
+    .button {
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      background: var(--accent);
+      color: #fff;
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background .2s ease, color .2s ease;
+    }
+
+    .button[hidden] { display: none; }
+    .button:hover { background: var(--accent-dark); }
+    .button.secondary { border-color: var(--line); background: transparent; color: var(--muted); }
+    .button.secondary:hover { background: #f3eee5; color: var(--ink); }
+    .button.small { min-height: 34px; padding: 0 10px; font-size: 11px; }
+    .button.outline { background: transparent; color: var(--accent-dark); }
+    .button.outline:hover { background: #f9eee8; }
+    .button.danger { border-color: #e4c4bf; background: transparent; color: var(--danger); }
+    .button.danger:hover { background: #fbefed; }
+
+    .form-status {
+      min-height: 18px;
+      margin: 12px 0 0;
+      color: var(--sage);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .form-status.error { color: var(--danger); }
+
+    .inventory-panel { min-width: 0; }
+
+    .inventory-header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 15px;
+    }
+
+    .inventory-header h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 27px;
+      font-weight: 500;
+    }
+
+    .counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 0 0 16px;
+    }
+
+    .count-chip {
+      display: flex;
+      min-height: 33px;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--muted);
+      padding: 0 11px;
+      font-size: 11px;
+    }
+
+    .count-chip strong {
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .inventory-filters {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .filter-button {
+      position: relative;
+      min-height: 41px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 13px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .filter-button[aria-pressed="true"] { color: var(--accent-dark); font-weight: 700; }
+
+    .filter-button[aria-pressed="true"]::after {
+      position: absolute;
+      right: 10px;
+      bottom: -1px;
+      left: 10px;
+      height: 2px;
+      background: var(--accent);
+      content: "";
+    }
+
+    .admin-product-list { display: grid; gap: 10px; }
+
+    .admin-product {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 15px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 10px;
+    }
+
+    .admin-product.sold { opacity: .72; }
+
+    .admin-image {
+      display: block;
+      width: 82px;
+      height: 94px;
+      object-fit: cover;
+      background: #e7e0d5;
+    }
+
+    .admin-product-info { min-width: 0; }
+
+    .admin-product-info h3 {
+      overflow: hidden;
+      margin: 0 0 6px;
+      font-family: var(--serif);
+      font-size: 19px;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .admin-product-info p {
+      margin: 0 0 5px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .admin-product-info .admin-price {
+      color: var(--accent-dark);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .admin-product-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: end;
+      gap: 6px;
+    }
+
+    .inventory-empty {
+      border: 1px dashed #d6cdbf;
+      color: var(--muted);
+      padding: 40px 18px;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--line);
+      padding: 20px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .site-footer p { margin: 0; }
+
+    @media (max-width: 900px) {
+      .dashboard-layout { grid-template-columns: minmax(250px, 310px) minmax(0, 1fr); gap: 16px; }
+      .form-panel { padding: 18px; }
+      .admin-product { grid-template-columns: 68px minmax(0, 1fr); gap: 12px; }
+      .admin-image { width: 68px; height: 82px; grid-row: span 2; }
+      .admin-product-info { align-self: end; }
+      .admin-product-actions { grid-column: 2; justify-content: start; }
+    }
+
+    @media (max-width: 680px) {
+      .site-header { padding: 16px 20px; }
+      main { width: min(100% - 32px, 1160px); margin-top: 5px; }
+      .page-intro { align-items: start; flex-direction: column; gap: 7px; margin: 14px 0 23px; }
+      .dashboard-layout { grid-template-columns: 1fr; }
+      .form-panel { position: static; }
+      .inventory-panel { margin-top: 7px; }
+      .admin-product { grid-template-columns: 72px minmax(0, 1fr); }
+      .admin-image { width: 72px; height: 88px; }
+    }
+
+    @media (max-width: 420px) {
+      .brand-name { font-size: 22px; }
+      .header-link { font-size: 12px; }
+      .form-panel { padding: 17px; }
+      .inventory-header { align-items: start; flex-direction: column; gap: 8px; }
+      .admin-product { gap: 9px; padding: 8px; }
+      .admin-product-info h3 { font-size: 17px; }
+      .admin-product-actions { gap: 5px; }
+      .button.small { min-height: 32px; padding: 0 8px; font-size: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Thriftly storefront">
+      <span class="brand-mark" aria-hidden="true">t</span>
+      <span class="brand-name">Thriftly</span>
+    </a>
+    <a class="header-link" href="index.html">View storefront <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="page-intro">
+      <div>
+        <p class="eyebrow">Your little corner of pre-loved</p>
+        <h1>Owner dashboard</h1>
+        <p>Keep your collection looking lovely and up to date.</p>
+      </div>
+    </section>
+
+    <div class="dashboard-layout">
+      <section class="panel form-panel" aria-labelledby="form-title">
+        <div class="panel-heading">
+          <h2 id="form-title">Add a piece</h2>
+          <p>New finds deserve a second life. Add the details below.</p>
+        </div>
+        <form id="product-form">
+          <div class="form-fields">
+            <div class="form-field">
+              <label for="product-image">Product image</label>
+              <input class="file-input" id="product-image" name="image" type="file" accept="image/*">
+              <p class="field-hint">Images are resized to max 800px wide and saved as compressed JPEG.</p>
+              <div class="image-preview-wrap" id="preview-wrap">
+                <img class="image-preview" id="image-preview" alt="Selected product preview">
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="product-name">Name</label>
+              <input id="product-name" name="name" type="text" maxlength="80" required>
+            </div>
+
+            <div class="form-field">
+              <label for="product-price">Price (₦)</label>
+              <input id="product-price" name="price" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+            </div>
+
+            <div class="form-field">
+              <label for="product-category">Category</label>
+              <select id="product-category" name="category" required>
+                <option value="" disabled selected>Select a category</option>
+                <option value="Tops">Tops</option>
+                <option value="Dresses">Dresses</option>
+                <option value="Trousers">Trousers</option>
+                <option value="Shoes">Shoes</option>
+                <option value="Bags">Bags</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="product-description">Description</label>
+              <textarea id="product-description" name="description" maxlength="280" required></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="button" id="save-button" type="submit">Add product</button>
+            <button class="button secondary" id="cancel-edit" type="button" hidden>Cancel</button>
+          </div>
+          <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="inventory-panel" aria-labelledby="inventory-title">
+        <div class="inventory-header">
+          <h2 id="inventory-title">Your collection</h2>
+        </div>
+        <div class="counts" aria-label="Product counts">
+          <span class="count-chip">All <strong id="count-all">0</strong></span>
+          <span class="count-chip">Available <strong id="count-available">0</strong></span>
+          <span class="count-chip">Sold <strong id="count-sold">0</strong></span>
+        </div>
+        <div class="inventory-filters" role="group" aria-label="Filter products">
+          <button class="filter-button" type="button" data-filter="All" aria-pressed="true">All</button>
+          <button class="filter-button" type="button" data-filter="Available" aria-pressed="false">Available</button>
+          <button class="filter-button" type="button" data-filter="Sold" aria-pressed="false">Sold</button>
+        </div>
+        <div class="admin-product-list" id="admin-product-list" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Thriftly · A little more lovely, a little less waste.</p>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "thriftly_products";
+      const categories = ["Tops", "Dresses", "Trousers", "Shoes", "Bags"];
+      const starterProducts = [
+        {
+          id: "sample-1",
+          name: "Sunday Linen Shirt",
+          price: 8500,
+          category: "Tops",
+          description: "An easy, airy layer in a lovely natural linen blend.",
+          image: "https://picsum.photos/seed/thriftly-linen/800/1000",
+          sold: false
+        },
+        {
+          id: "sample-2",
+          name: "The Garden Midi",
+          price: 12000,
+          category: "Dresses",
+          description: "A swishy floral dress made for sunny afternoons.",
+          image: "https://picsum.photos/seed/thriftly-garden/800/1000",
+          sold: false
+        },
+        {
+          id: "sample-3",
+          name: "Everyday Wide-Leg",
+          price: 9500,
+          category: "Trousers",
+          description: "A relaxed, flattering fit you'll reach for on repeat.",
+          image: "https://picsum.photos/seed/thriftly-trousers/800/1000",
+          sold: false
+        },
+        {
+          id: "sample-4",
+          name: "Weekend Leather Tote",
+          price: 14000,
+          category: "Bags",
+          description: "Room for all the essentials, with plenty of character.",
+          image: "https://picsum.photos/seed/thriftly-tote/800/1000",
+          sold: false
+        },
+        {
+          id: "sample-5",
+          name: "Soft Steps Loafers",
+          price: 11000,
+          category: "Shoes",
+          description: "Classic leather loafers with a little life left in them.",
+          image: "https://picsum.photos/seed/thriftly-loafers/800/1000",
+          sold: true
+        },
+        {
+          id: "sample-6",
+          name: "Terracotta Knit",
+          price: 7800,
+          category: "Tops",
+          description: "A cosy, soft-touch knit in a warm autumn shade.",
+          image: "https://picsum.photos/seed/thriftly-knit/800/1000",
+          sold: false
+        }
+      ];
+
+      const form = document.getElementById("product-form");
+      const imageInput = document.getElementById("product-image");
+      const previewWrap = document.getElementById("preview-wrap");
+      const preview = document.getElementById("image-preview");
+      const saveButton = document.getElementById("save-button");
+      const cancelButton = document.getElementById("cancel-edit");
+      const status = document.getElementById("form-status");
+      const productList = document.getElementById("admin-product-list");
+      const currency = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 });
+      let products;
+      let activeFilter = "All";
+      let editingId = null;
+      let currentImage = "";
+      let previewUrl = "";
+
+      function formatPrice(price) {
+        return "₦" + currency.format(Number(price));
+      }
+
+      function createElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      }
+
+      function loadProducts() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === null || saved === "") {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(starterProducts));
+          return starterProducts.slice();
+        }
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed)) {
+          throw new Error("Saved Thriftly products must be a list.");
+        }
+        if (parsed.length === 0) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(starterProducts));
+          return starterProducts.slice();
+        }
+        return parsed;
+      }
+
+      function saveProducts(nextProducts) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextProducts));
+        products = nextProducts;
+        renderProducts();
+      }
+
+      function setStatus(message, isError) {
+        status.textContent = message;
+        status.classList.toggle("error", Boolean(isError));
+      }
+
+      function updateCounts() {
+        const soldCount = products.filter(function (product) { return Boolean(product.sold); }).length;
+        document.getElementById("count-all").textContent = String(products.length);
+        document.getElementById("count-sold").textContent = String(soldCount);
+        document.getElementById("count-available").textContent = String(products.length - soldCount);
+      }
+
+      function makeProductRow(product) {
+        const row = createElement("article", "admin-product" + (product.sold ? " sold" : ""));
+        const image = createElement("img", "admin-image");
+        image.src = product.image;
+        image.alt = product.name;
+        image.loading = "lazy";
+        row.appendChild(image);
+
+        const info = createElement("div", "admin-product-info");
+        info.appendChild(createElement("h3", "", product.name));
+        info.appendChild(createElement("p", "", product.category + " · " + (product.sold ? "Sold" : "Available")));
+        info.appendChild(createElement("p", "admin-price", formatPrice(product.price)));
+        row.appendChild(info);
+
+        const actions = createElement("div", "admin-product-actions");
+        const editButton = createElement("button", "button small outline", "Edit");
+        editButton.type = "button";
+        editButton.addEventListener("click", function () { editProduct(product.id); });
+        actions.appendChild(editButton);
+
+        const toggleButton = createElement("button", "button small secondary", product.sold ? "Mark available" : "Mark sold");
+        toggleButton.type = "button";
+        toggleButton.addEventListener("click", function () { toggleSold(product.id); });
+        actions.appendChild(toggleButton);
+
+        const deleteButton = createElement("button", "button small danger", "Delete");
+        deleteButton.type = "button";
+        deleteButton.addEventListener("click", function () { deleteProduct(product.id); });
+        actions.appendChild(deleteButton);
+        row.appendChild(actions);
+        return row;
+      }
+
+      function renderProducts() {
+        updateCounts();
+        productList.replaceChildren();
+        const filteredProducts = products.filter(function (product) {
+          if (activeFilter === "Available") return !product.sold;
+          if (activeFilter === "Sold") return Boolean(product.sold);
+          return true;
+        });
+
+        if (filteredProducts.length === 0) {
+          productList.appendChild(createElement("div", "inventory-empty", "Nothing in this view just yet."));
+          return;
+        }
+        filteredProducts.forEach(function (product) {
+          productList.appendChild(makeProductRow(product));
+        });
+      }
+
+      function setPreview(imageSource) {
+        preview.src = imageSource;
+        previewWrap.classList.add("visible");
+      }
+
+      function clearPreviewUrl() {
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+          previewUrl = "";
+        }
+      }
+
+      function resetForm() {
+        form.reset();
+        editingId = null;
+        currentImage = "";
+        clearPreviewUrl();
+        preview.removeAttribute("src");
+        previewWrap.classList.remove("visible");
+        document.getElementById("form-title").textContent = "Add a piece";
+        document.querySelector(".panel-heading p").textContent = "New finds deserve a second life. Add the details below.";
+        saveButton.textContent = "Add product";
+        cancelButton.hidden = true;
+        setStatus("", false);
+      }
+
+      function editProduct(id) {
+        const product = products.find(function (item) { return item.id === id; });
+        if (!product) return;
+        editingId = id;
+        currentImage = product.image;
+        document.getElementById("product-name").value = product.name;
+        document.getElementById("product-price").value = String(product.price);
+        document.getElementById("product-category").value = product.category;
+        document.getElementById("product-description").value = product.description;
+        imageInput.value = "";
+        clearPreviewUrl();
+        setPreview(product.image);
+        document.getElementById("form-title").textContent = "Edit a piece";
+        document.querySelector(".panel-heading p").textContent = "Update the details for this piece.";
+        saveButton.textContent = "Save changes";
+        cancelButton.hidden = false;
+        setStatus("Editing " + product.name + ".", false);
+        document.querySelector(".form-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function toggleSold(id) {
+        const nextProducts = products.map(function (product) {
+          return product.id === id ? Object.assign({}, product, { sold: !product.sold }) : product;
+        });
+        try {
+          saveProducts(nextProducts);
+        } catch (error) {
+          console.error("Unable to update product availability:", error);
+          setStatus("Couldn't update availability. Please check browser storage and try again.", true);
+        }
+      }
+
+      function deleteProduct(id) {
+        const product = products.find(function (item) { return item.id === id; });
+        if (!product || !window.confirm("Delete \"" + product.name + "\"? This can't be undone.")) return;
+        try {
+          saveProducts(products.filter(function (item) { return item.id !== id; }));
+          if (editingId === id) resetForm();
+          setStatus(product.name + " was deleted.", false);
+        } catch (error) {
+          console.error("Unable to delete product:", error);
+          setStatus("Couldn't delete this product. Please check browser storage and try again.", true);
+        }
+      }
+
+      function imageToJpeg(file) {
+        return createImageBitmap(file).then(function (bitmap) {
+          const scale = Math.min(1, 800 / bitmap.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext("2d");
+          if (!context) {
+            bitmap.close();
+            throw new Error("Your browser couldn't prepare the image.");
+          }
+          context.fillStyle = "#ffffff";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          bitmap.close();
+          return canvas.toDataURL("image/jpeg", 0.82);
+        });
+      }
+
+      imageInput.addEventListener("change", function () {
+        const file = imageInput.files && imageInput.files[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          imageInput.value = "";
+          setStatus("Choose an image file to continue.", true);
+          return;
+        }
+        clearPreviewUrl();
+        previewUrl = URL.createObjectURL(file);
+        setPreview(previewUrl);
+        setStatus("", false);
+      });
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+
+        const name = document.getElementById("product-name").value.trim();
+        const price = Number(document.getElementById("product-price").value);
+        const category = document.getElementById("product-category").value;
+        const description = document.getElementById("product-description").value.trim();
+        const file = imageInput.files && imageInput.files[0];
+
+        if (!name || !description || !categories.includes(category) || !Number.isFinite(price) || price <= 0) {
+          setStatus("Please enter a name, valid price, category and description.", true);
+          return;
+        }
+        if (!file && !editingId) {
+          setStatus("Please choose an image for this product.", true);
+          imageInput.focus();
+          return;
+        }
+
+        saveButton.disabled = true;
+        saveButton.textContent = file ? "Preparing image..." : "Saving...";
+
+        const imagePromise = file ? imageToJpeg(file) : Promise.resolve(currentImage);
+        imagePromise.then(function (image) {
+          const existing = editingId && products.find(function (item) { return item.id === editingId; });
+          const product = {
+            id: existing ? existing.id : (window.crypto && crypto.randomUUID ? crypto.randomUUID() : "item-" + Date.now() + "-" + Math.random().toString(36).slice(2)),
+            name: name,
+            price: price,
+            category: category,
+            description: description,
+            image: image,
+            sold: existing ? Boolean(existing.sold) : false
+          };
+          const nextProducts = existing
+            ? products.map(function (item) { return item.id === existing.id ? product : item; })
+            : [product].concat(products);
+
+          try {
+            saveProducts(nextProducts);
+            resetForm();
+            setStatus(existing ? "Changes saved." : "Product added to your collection.", false);
+          } catch (error) {
+            console.error("Unable to save product:", error);
+            setStatus("Couldn't save this product. Browser storage may be full; try a smaller image.", true);
+          }
+        }).catch(function (error) {
+          console.error("Unable to process product image:", error);
+          setStatus("Couldn't process that image. Try another image file.", true);
+        }).finally(function () {
+          saveButton.disabled = false;
+          saveButton.textContent = editingId ? "Save changes" : "Add product";
+        });
+      });
+
+      cancelButton.addEventListener("click", resetForm);
+
+      document.querySelectorAll(".filter-button").forEach(function (button) {
+        button.addEventListener("click", function () {
+          activeFilter = button.dataset.filter;
+          document.querySelectorAll(".filter-button").forEach(function (filterButton) {
+            filterButton.setAttribute("aria-pressed", String(filterButton === button));
+          });
+          renderProducts();
+        });
+      });
+
+      try {
+        products = loadProducts();
+        renderProducts();
+      } catch (error) {
+        console.error("Unable to load Thriftly products:", error);
+        productList.appendChild(createElement("div", "inventory-empty", "We couldn't load your collection. Please check your browser's local storage and refresh."));
+        setStatus("Products could not be loaded from browser storage.", true);
+      }
+    }());
+  </script>
+</body>
+</html>
