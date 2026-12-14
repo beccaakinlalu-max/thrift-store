@@ -430,91 +430,25 @@
     <p>© <span id="current-year"></span> Thriftly · A little more lovely, a little less waste.</p>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = "https://fqzrclekhwpsfdhihifm.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_B_Nt9NS-fVWh42nXJzd2cA_xHAtvKIG";
+    const WHATSAPP_NUMBER = "234XXXXXXXXXX";
+
     (function () {
       "use strict";
 
-      const STORAGE_KEY = "thriftly_products";
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       const productsGrid = document.getElementById("product-grid");
       const searchInput = document.getElementById("search-input");
       const categoryFilter = document.getElementById("category-filter");
       const currency = new Intl.NumberFormat("en-NG", {
         maximumFractionDigits: 2
       });
-
-      const starterProducts = [
-        {
-          id: "sample-1",
-          name: "Sunday Linen Shirt",
-          price: 8500,
-          category: "Tops",
-          description: "An easy, airy layer in a lovely natural linen blend.",
-          image: "https://picsum.photos/seed/thriftly-linen/800/1000",
-          sold: false
-        },
-        {
-          id: "sample-2",
-          name: "The Garden Midi",
-          price: 12000,
-          category: "Dresses",
-          description: "A swishy floral dress made for sunny afternoons.",
-          image: "https://picsum.photos/seed/thriftly-garden/800/1000",
-          sold: false
-        },
-        {
-          id: "sample-3",
-          name: "Everyday Wide-Leg",
-          price: 9500,
-          category: "Trousers",
-          description: "A relaxed, flattering fit you'll reach for on repeat.",
-          image: "https://picsum.photos/seed/thriftly-trousers/800/1000",
-          sold: false
-        },
-        {
-          id: "sample-4",
-          name: "Weekend Leather Tote",
-          price: 14000,
-          category: "Bags",
-          description: "Room for all the essentials, with plenty of character.",
-          image: "https://picsum.photos/seed/thriftly-tote/800/1000",
-          sold: false
-        },
-        {
-          id: "sample-5",
-          name: "Soft Steps Loafers",
-          price: 11000,
-          category: "Shoes",
-          description: "Classic leather loafers with a little life left in them.",
-          image: "https://picsum.photos/seed/thriftly-loafers/800/1000",
-          sold: true
-        },
-        {
-          id: "sample-6",
-          name: "Terracotta Knit",
-          price: 7800,
-          category: "Tops",
-          description: "A cosy, soft-touch knit in a warm autumn shade.",
-          image: "https://picsum.photos/seed/thriftly-knit/800/1000",
-          sold: false
-        }
-      ];
-
-      function getProducts() {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved === null || saved === "") {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(starterProducts));
-          return starterProducts.slice();
-        }
-        const parsed = JSON.parse(saved);
-        if (!Array.isArray(parsed)) {
-          throw new Error("Saved Thriftly products must be a list.");
-        }
-        if (parsed.length === 0) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(starterProducts));
-          return starterProducts.slice();
-        }
-        return parsed;
-      }
+      let products = [];
+      let loading = true;
+      let loadError = false;
 
       function formatPrice(price) {
         return "₦" + currency.format(Number(price));
@@ -531,7 +465,7 @@
         const card = createElement("article", "product-card" + (product.sold ? " is-sold" : ""));
         const imageWrap = createElement("div", "product-image-wrap");
         const image = createElement("img", "product-image");
-        image.src = product.image;
+        image.src = product.image_url;
         image.alt = product.name;
         image.loading = "lazy";
         image.decoding = "async";
@@ -552,7 +486,7 @@
         if (!product.sold) {
           const message = "Hi, I'm interested in " + product.name + " (" + formatPrice(product.price) + ")";
           const orderLink = createElement("a", "order-link", "Order on WhatsApp");
-          orderLink.href = "https://wa.me/2340000000000?text=" + encodeURIComponent(message);
+          orderLink.href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message);
           orderLink.target = "_blank";
           orderLink.rel = "noopener noreferrer";
           details.appendChild(orderLink);
@@ -563,6 +497,20 @@
       }
 
       function render() {
+        productsGrid.replaceChildren();
+        if (loading) {
+          productsGrid.appendChild(createElement("div", "empty-state", "Loading..."));
+          return;
+        }
+        if (loadError) {
+          productsGrid.appendChild(createElement("div", "empty-state", "Couldn't load outfits. Please refresh and try again."));
+          return;
+        }
+        if (products.length === 0) {
+          productsGrid.appendChild(createElement("div", "empty-state", "No outfits are available right now. Please check back soon."));
+          return;
+        }
+
         const query = searchInput.value.trim().toLocaleLowerCase();
         const selectedCategory = categoryFilter.value;
         const visibleProducts = products.filter(function (product) {
@@ -572,7 +520,6 @@
           return matchesText && matchesCategory;
         });
 
-        productsGrid.replaceChildren();
         if (visibleProducts.length === 0) {
           const empty = createElement("div", "empty-state", "No pieces found. Try another search or category.");
           productsGrid.appendChild(empty);
@@ -583,15 +530,20 @@
         });
       }
 
-      let products;
-      try {
-        products = getProducts();
-        render();
-      } catch (error) {
-        console.error("Unable to load Thriftly products:", error);
-        const message = createElement("p", "empty-state", "We couldn't load the collection. Please check your browser's local storage and refresh.");
-        productsGrid.appendChild(message);
-      }
+      render();
+      supabase.from("products").select("*").order("created_at", { ascending: false })
+        .then(function (result) {
+          if (result.error) throw result.error;
+          products = result.data || [];
+        })
+        .catch(function (error) {
+          console.error("Unable to load outfits:", error);
+          loadError = true;
+        })
+        .finally(function () {
+          loading = false;
+          render();
+        });
 
       searchInput.addEventListener("input", render);
       categoryFilter.addEventListener("change", render);

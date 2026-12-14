@@ -130,6 +130,15 @@
       background: var(--surface);
     }
 
+    .auth-panel {
+      max-width: 430px;
+      margin: 34px auto;
+      padding: 24px;
+    }
+
+    .auth-panel .form-actions { grid-template-columns: 1fr; }
+    #login-panel[hidden], #dashboard[hidden] { display: none; }
+
     .form-panel {
       position: sticky;
       top: 18px;
@@ -465,18 +474,43 @@
       <span class="brand-name">Thriftly</span>
     </a>
     <a class="header-link" href="index.html">View storefront <span aria-hidden="true">↗</span></a>
+    <button class="button secondary" id="logout-button" type="button" hidden>Log out</button>
   </header>
 
   <main>
-    <section class="page-intro">
-      <div>
-        <p class="eyebrow">Your little corner of pre-loved</p>
-        <h1>Owner dashboard</h1>
-        <p>Keep your collection looking lovely and up to date.</p>
+    <section class="panel auth-panel" id="login-panel" aria-labelledby="login-title">
+      <div class="panel-heading">
+        <h1 id="login-title">Owner sign in</h1>
+        <p>Sign in to manage your collection.</p>
       </div>
+      <form id="login-form">
+        <div class="form-fields">
+          <div class="form-field">
+            <label for="login-email">Email</label>
+            <input id="login-email" name="email" type="email" autocomplete="username" required>
+          </div>
+          <div class="form-field">
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="button" id="login-button" type="submit">Sign in</button>
+        </div>
+        <p class="form-status" id="login-status" role="status" aria-live="polite"></p>
+      </form>
     </section>
 
-    <div class="dashboard-layout">
+    <div id="dashboard" hidden>
+      <section class="page-intro">
+        <div>
+          <p class="eyebrow">Your little corner of pre-loved</p>
+          <h1>Owner dashboard</h1>
+          <p>Keep your collection looking lovely and up to date.</p>
+        </div>
+      </section>
+
+      <div class="dashboard-layout">
       <section class="panel form-panel" aria-labelledby="form-title">
         <div class="panel-heading">
           <h2 id="form-title">Add a piece</h2>
@@ -544,6 +578,7 @@
         </div>
         <div class="admin-product-list" id="admin-product-list" aria-live="polite"></div>
       </section>
+      </div>
     </div>
   </main>
 
@@ -551,69 +586,24 @@
     <p>Thriftly · A little more lovely, a little less waste.</p>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = "https://fqzrclekhwpsfdhihifm.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_B_Nt9NS-fVWh42nXJzd2cA_xHAtvKIG";
+    const WHATSAPP_NUMBER = "234XXXXXXXXXX";
+
     (function () {
       "use strict";
 
-      const STORAGE_KEY = "thriftly_products";
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       const categories = ["Tops", "Dresses", "Trousers", "Shoes", "Bags"];
-      const starterProducts = [
-        {
-          id: "sample-1",
-          name: "Sunday Linen Shirt",
-          price: 8500,
-          category: "Tops",
-          description: "An easy, airy layer in a lovely natural linen blend.",
-          image: "https://picsum.photos/seed/thriftly-linen/800/1000",
-          sold: false
-        },
-        {
-          id: "sample-2",
-          name: "The Garden Midi",
-          price: 12000,
-          category: "Dresses",
-          description: "A swishy floral dress made for sunny afternoons.",
-          image: "https://picsum.photos/seed/thriftly-garden/800/1000",
-          sold: false
-        },
-        {
-          id: "sample-3",
-          name: "Everyday Wide-Leg",
-          price: 9500,
-          category: "Trousers",
-          description: "A relaxed, flattering fit you'll reach for on repeat.",
-          image: "https://picsum.photos/seed/thriftly-trousers/800/1000",
-          sold: false
-        },
-        {
-          id: "sample-4",
-          name: "Weekend Leather Tote",
-          price: 14000,
-          category: "Bags",
-          description: "Room for all the essentials, with plenty of character.",
-          image: "https://picsum.photos/seed/thriftly-tote/800/1000",
-          sold: false
-        },
-        {
-          id: "sample-5",
-          name: "Soft Steps Loafers",
-          price: 11000,
-          category: "Shoes",
-          description: "Classic leather loafers with a little life left in them.",
-          image: "https://picsum.photos/seed/thriftly-loafers/800/1000",
-          sold: true
-        },
-        {
-          id: "sample-6",
-          name: "Terracotta Knit",
-          price: 7800,
-          category: "Tops",
-          description: "A cosy, soft-touch knit in a warm autumn shade.",
-          image: "https://picsum.photos/seed/thriftly-knit/800/1000",
-          sold: false
-        }
-      ];
 
+      const loginPanel = document.getElementById("login-panel");
+      const dashboard = document.getElementById("dashboard");
+      const loginForm = document.getElementById("login-form");
+      const loginButton = document.getElementById("login-button");
+      const loginStatus = document.getElementById("login-status");
+      const logoutButton = document.getElementById("logout-button");
       const form = document.getElementById("product-form");
       const imageInput = document.getElementById("product-image");
       const previewWrap = document.getElementById("preview-wrap");
@@ -623,10 +613,10 @@
       const status = document.getElementById("form-status");
       const productList = document.getElementById("admin-product-list");
       const currency = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 });
-      let products;
+      let products = [];
       let activeFilter = "All";
       let editingId = null;
-      let currentImage = "";
+      let currentImageUrl = "";
       let previewUrl = "";
 
       function formatPrice(price) {
@@ -640,32 +630,38 @@
         return element;
       }
 
-      function loadProducts() {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved === null || saved === "") {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(starterProducts));
-          return starterProducts.slice();
-        }
-        const parsed = JSON.parse(saved);
-        if (!Array.isArray(parsed)) {
-          throw new Error("Saved Thriftly products must be a list.");
-        }
-        if (parsed.length === 0) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(starterProducts));
-          return starterProducts.slice();
-        }
-        return parsed;
-      }
-
-      function saveProducts(nextProducts) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextProducts));
-        products = nextProducts;
-        renderProducts();
-      }
-
       function setStatus(message, isError) {
         status.textContent = message;
         status.classList.toggle("error", Boolean(isError));
+      }
+
+      function setLoginStatus(message, isError) {
+        loginStatus.textContent = message;
+        loginStatus.classList.toggle("error", Boolean(isError));
+      }
+
+      function showDashboard(session) {
+        const signedIn = Boolean(session);
+        loginPanel.hidden = signedIn;
+        dashboard.hidden = !signedIn;
+        logoutButton.hidden = !signedIn;
+        if (signedIn) loadProducts();
+      }
+
+      async function loadProducts() {
+        productList.replaceChildren(createElement("div", "inventory-empty", "Loading products..."));
+        try {
+          const result = await supabase.from("products").select("*").order("created_at", { ascending: false });
+          if (result.error) throw result.error;
+          products = result.data || [];
+          renderProducts();
+        } catch (error) {
+          console.error("Unable to load products:", error);
+          products = [];
+          updateCounts();
+          productList.replaceChildren(createElement("div", "inventory-empty", "Couldn't load your collection. Please try again."));
+          setStatus("Couldn't load products: " + error.message, true);
+        }
       }
 
       function updateCounts() {
@@ -678,7 +674,7 @@
       function makeProductRow(product) {
         const row = createElement("article", "admin-product" + (product.sold ? " sold" : ""));
         const image = createElement("img", "admin-image");
-        image.src = product.image;
+        image.src = product.image_url;
         image.alt = product.name;
         image.loading = "lazy";
         row.appendChild(image);
@@ -741,12 +737,12 @@
       function resetForm() {
         form.reset();
         editingId = null;
-        currentImage = "";
+        currentImageUrl = "";
         clearPreviewUrl();
         preview.removeAttribute("src");
         previewWrap.classList.remove("visible");
         document.getElementById("form-title").textContent = "Add a piece";
-        document.querySelector(".panel-heading p").textContent = "New finds deserve a second life. Add the details below.";
+        document.querySelector(".form-panel .panel-heading p").textContent = "New finds deserve a second life. Add the details below.";
         saveButton.textContent = "Add product";
         cancelButton.hidden = true;
         setStatus("", false);
@@ -756,44 +752,60 @@
         const product = products.find(function (item) { return item.id === id; });
         if (!product) return;
         editingId = id;
-        currentImage = product.image;
+        currentImageUrl = product.image_url;
         document.getElementById("product-name").value = product.name;
         document.getElementById("product-price").value = String(product.price);
         document.getElementById("product-category").value = product.category;
         document.getElementById("product-description").value = product.description;
         imageInput.value = "";
         clearPreviewUrl();
-        setPreview(product.image);
+        setPreview(product.image_url);
         document.getElementById("form-title").textContent = "Edit a piece";
-        document.querySelector(".panel-heading p").textContent = "Update the details for this piece.";
+        document.querySelector(".form-panel .panel-heading p").textContent = "Update the details for this piece.";
         saveButton.textContent = "Save changes";
         cancelButton.hidden = false;
         setStatus("Editing " + product.name + ".", false);
         document.querySelector(".form-panel").scrollIntoView({ behavior: "smooth", block: "start" });
       }
 
-      function toggleSold(id) {
-        const nextProducts = products.map(function (product) {
-          return product.id === id ? Object.assign({}, product, { sold: !product.sold }) : product;
-        });
+      async function toggleSold(id) {
+        const product = products.find(function (item) { return item.id === id; });
+        if (!product) return;
         try {
-          saveProducts(nextProducts);
+          const result = await supabase.from("products").update({ sold: !product.sold }).eq("id", id).select().single();
+          if (result.error) throw result.error;
+          products = products.map(function (item) { return item.id === id ? result.data : item; });
+          renderProducts();
+          setStatus(product.name + " marked " + (result.data.sold ? "sold." : "available."), false);
         } catch (error) {
           console.error("Unable to update product availability:", error);
-          setStatus("Couldn't update availability. Please check browser storage and try again.", true);
+          setStatus("Couldn't update availability: " + error.message, true);
         }
       }
 
-      function deleteProduct(id) {
+      function storagePath(imageUrl) {
+        const prefix = SUPABASE_URL + "/storage/v1/object/public/product-images/";
+        return imageUrl && imageUrl.indexOf(prefix) === 0 ? decodeURIComponent(imageUrl.slice(prefix.length)) : null;
+      }
+
+      async function deleteProduct(id) {
         const product = products.find(function (item) { return item.id === id; });
         if (!product || !window.confirm("Delete \"" + product.name + "\"? This can't be undone.")) return;
         try {
-          saveProducts(products.filter(function (item) { return item.id !== id; }));
+          const result = await supabase.from("products").delete().eq("id", id).select("id").single();
+          if (result.error) throw result.error;
+          products = products.filter(function (item) { return item.id !== id; });
+          renderProducts();
           if (editingId === id) resetForm();
+          const path = storagePath(product.image_url);
+          if (path) {
+            const imageResult = await supabase.storage.from("product-images").remove([path]);
+            if (imageResult.error) throw new Error("Product deleted, but its image couldn't be removed: " + imageResult.error.message);
+          }
           setStatus(product.name + " was deleted.", false);
         } catch (error) {
           console.error("Unable to delete product:", error);
-          setStatus("Couldn't delete this product. Please check browser storage and try again.", true);
+          setStatus(error.message, true);
         }
       }
 
@@ -812,8 +824,31 @@
           context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
           bitmap.close();
-          return canvas.toDataURL("image/jpeg", 0.82);
+          return new Promise(function (resolve, reject) {
+            canvas.toBlob(function (blob) {
+              if (blob) resolve(blob);
+              else reject(new Error("Your browser couldn't compress the image."));
+            }, "image/jpeg", 0.82);
+          });
         });
+      }
+
+      async function uploadImage(file) {
+        const image = await imageToJpeg(file);
+        const fileName = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)) + ".jpg";
+        const result = await supabase.storage.from("product-images").upload(fileName, image, {
+          contentType: "image/jpeg",
+          upsert: false
+        });
+        if (result.error) throw result.error;
+        return supabase.storage.from("product-images").getPublicUrl(result.data.path).data.publicUrl;
+      }
+
+      async function removeImage(imageUrl) {
+        const path = storagePath(imageUrl);
+        if (!path) return;
+        const result = await supabase.storage.from("product-images").remove([path]);
+        if (result.error) throw result.error;
       }
 
       imageInput.addEventListener("change", function () {
@@ -827,10 +862,10 @@
         clearPreviewUrl();
         previewUrl = URL.createObjectURL(file);
         setPreview(previewUrl);
-        setStatus("", false);
+        setStatus("Image selected. It will be compressed and uploaded when you save.", false);
       });
 
-      form.addEventListener("submit", function (event) {
+      form.addEventListener("submit", async function (event) {
         event.preventDefault();
         if (!form.reportValidity()) return;
 
@@ -850,40 +885,97 @@
           return;
         }
 
+        const existing = editingId && products.find(function (item) { return item.id === editingId; });
         saveButton.disabled = true;
         saveButton.textContent = file ? "Preparing image..." : "Saving...";
+        setStatus(file ? "Preparing and uploading image..." : "Saving product...", false);
 
-        const imagePromise = file ? imageToJpeg(file) : Promise.resolve(currentImage);
-        imagePromise.then(function (image) {
-          const existing = editingId && products.find(function (item) { return item.id === editingId; });
-          const product = {
-            id: existing ? existing.id : (window.crypto && crypto.randomUUID ? crypto.randomUUID() : "item-" + Date.now() + "-" + Math.random().toString(36).slice(2)),
+        let uploadedImageUrl = "";
+        try {
+          const imageUrl = file ? await uploadImage(file) : currentImageUrl;
+          if (file) uploadedImageUrl = imageUrl;
+          const values = {
             name: name,
             price: price,
             category: category,
             description: description,
-            image: image,
-            sold: existing ? Boolean(existing.sold) : false
+            image_url: imageUrl
           };
-          const nextProducts = existing
-            ? products.map(function (item) { return item.id === existing.id ? product : item; })
-            : [product].concat(products);
+          const result = existing
+            ? await supabase.from("products").update(values).eq("id", existing.id).select().single()
+            : await supabase.from("products").insert(values).select().single();
+          if (result.error) throw result.error;
 
-          try {
-            saveProducts(nextProducts);
-            resetForm();
-            setStatus(existing ? "Changes saved." : "Product added to your collection.", false);
-          } catch (error) {
-            console.error("Unable to save product:", error);
-            setStatus("Couldn't save this product. Browser storage may be full; try a smaller image.", true);
+          products = existing
+            ? products.map(function (item) { return item.id === existing.id ? result.data : item; })
+            : [result.data].concat(products);
+          renderProducts();
+          resetForm();
+
+          if (file && existing && existing.image_url !== imageUrl) {
+            try {
+              await removeImage(existing.image_url);
+            } catch (cleanupError) {
+              console.error("Unable to remove replaced product image:", cleanupError);
+              setStatus("Product saved, but the previous image couldn't be removed: " + cleanupError.message, true);
+              return;
+            }
           }
-        }).catch(function (error) {
-          console.error("Unable to process product image:", error);
-          setStatus("Couldn't process that image. Try another image file.", true);
-        }).finally(function () {
+          setStatus(existing ? "Changes saved." : "Product added to your collection.", false);
+        } catch (error) {
+          console.error("Unable to save product:", error);
+          if (uploadedImageUrl) {
+            try {
+              await removeImage(uploadedImageUrl);
+            } catch (cleanupError) {
+              console.error("Unable to clean up uploaded image:", cleanupError);
+            }
+          }
+          setStatus("Couldn't save this product: " + error.message, true);
+        } finally {
           saveButton.disabled = false;
           saveButton.textContent = editingId ? "Save changes" : "Add product";
-        });
+        }
+      });
+
+      loginForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!loginForm.reportValidity()) return;
+        loginButton.disabled = true;
+        loginButton.textContent = "Signing in...";
+        setLoginStatus("", false);
+        try {
+          const result = await supabase.auth.signInWithPassword({
+            email: document.getElementById("login-email").value.trim(),
+            password: document.getElementById("login-password").value
+          });
+          if (result.error) throw result.error;
+          showDashboard(result.data.session);
+          setStatus("Signed in successfully.", false);
+        } catch (error) {
+          console.error("Unable to sign in:", error);
+          setLoginStatus("Couldn't sign in: " + error.message, true);
+        } finally {
+          loginButton.disabled = false;
+          loginButton.textContent = "Sign in";
+        }
+      });
+
+      logoutButton.addEventListener("click", async function () {
+        logoutButton.disabled = true;
+        try {
+          const result = await supabase.auth.signOut();
+          if (result.error) throw result.error;
+          products = [];
+          resetForm();
+          showDashboard(null);
+          setLoginStatus("You have been logged out.", false);
+        } catch (error) {
+          console.error("Unable to log out:", error);
+          setStatus("Couldn't log out: " + error.message, true);
+        } finally {
+          logoutButton.disabled = false;
+        }
       });
 
       cancelButton.addEventListener("click", resetForm);
@@ -898,14 +990,14 @@
         });
       });
 
-      try {
-        products = loadProducts();
-        renderProducts();
-      } catch (error) {
-        console.error("Unable to load Thriftly products:", error);
-        productList.appendChild(createElement("div", "inventory-empty", "We couldn't load your collection. Please check your browser's local storage and refresh."));
-        setStatus("Products could not be loaded from browser storage.", true);
-      }
+      supabase.auth.getSession().then(function (result) {
+        if (result.error) throw result.error;
+        showDashboard(result.data.session);
+      }).catch(function (error) {
+        console.error("Unable to restore signed-in session:", error);
+        showDashboard(null);
+        setLoginStatus("Couldn't check your sign-in session: " + error.message, true);
+      });
     }());
   </script>
 </body>
